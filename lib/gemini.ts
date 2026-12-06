@@ -1,20 +1,26 @@
 
 import { GoogleGenAI } from "@google/genai";
 
-const apiKey = process.env.GEMINI_API_KEY;
+// لا يتم إنشاء اتصال Gemini عند تحميل الملف.
+// يُطلب المفتاح فقط عند استدعاء إحدى وظائف Gemini.
+function getAi(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
 
-if (!apiKey) {
-  throw new Error("GEMINI_API_KEY غير موجود في ملف البيئة.");
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY غير مهيأ.");
+  }
+
+  return new GoogleGenAI({ apiKey });
 }
 
-const ai = new GoogleGenAI({ apiKey });
-
-export async function generateGeminiText(prompt: string): Promise<string> {
+export async function generateGeminiText(
+  prompt: string
+): Promise<string> {
   if (!prompt.trim()) {
     throw new Error("لا يمكن إرسال طلب فارغ إلى Gemini.");
   }
 
-  const response = await ai.interactions.create({
+  const response = await getAi().interactions.create({
     model: "gemini-3.5-flash-lite",
     input: prompt,
   });
@@ -44,6 +50,8 @@ type CloudflareImageResponse = {
   };
 };
 
+// وظيفة Cloudflare القديمة محفوظة للتوافق مع الملفات التي قد تستوردها.
+// لا يتم استدعاؤها أثناء تحميل الملف أو بناء الموقع.
 export async function generateGeminiImage(
   prompt: string
 ): Promise<GeminiGeneratedImage> {
@@ -134,7 +142,7 @@ export async function searchGeminiSources(
     throw new Error("لا يمكن إرسال طلب بحث فارغ إلى Gemini.");
   }
 
-  const response = await ai.interactions.create({
+  const response = await getAi().interactions.create({
     model: "gemini-3.5-flash-lite",
     input: prompt,
     tools: [{ type: "google_search" }],
