@@ -1,0 +1,196 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ArticleStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  SCHEDULED
+  REJECTED
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR
+  AUTHOR
+}
+
+enum SourceType {
+  RSS
+  MANUAL
+  API
+}
+
+enum MediaOrigin {
+  UPLOAD
+  EXTERNAL
+  AI_GENERATED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(AUTHOR)
+  articles     Article[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+
+  parentId    String?
+  parent      Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryHierarchy")
+
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+
+  articles    Article[]
+  createdAt   DateTime   @default(now())
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+}
+
+model Region {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+
+  @@index([isActive, sortOrder])
+}
+
+model Source {
+  id          String     @id @default(cuid())
+  name        String
+  url         String     @unique
+  type        SourceType @default(RSS)
+  isActive    Boolean    @default(true)
+  lastFetched DateTime?
+  articles    Article[]
+  createdAt   DateTime   @default(now())
+}
+
+model Article {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  summary         String?
+  subtitle        String?
+  editorialData   Json?
+  content         String
+  imageUrl        String?
+
+  mediaAssetId    String?       @unique
+  mediaAsset      MediaAsset?   @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+
+  seoTitle        String?
+  seoDescription  String?
+  keywords        String[]      @default([])
+
+  status          ArticleStatus @default(DRAFT)
+  isFeatured      Boolean       @default(false)
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  originalUrl     String?       @unique
+  originalTitle   String?
+  originalContent String?
+
+  authorId        String
+  author          User          @relation(fields: [authorId], references: [id])
+
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id])
+
+  sourceId        String?
+  source          Source?       @relation(fields: [sourceId], references: [id])
+
+  regionId        String?
+  region          Region?       @relation(fields: [regionId], references: [id], onDelete: SetNull)
+
+  tags            Tag[]
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([regionId])
+}
+
+model MediaAsset {
+  id                String      @id @default(cuid())
+  origin            MediaOrigin @default(UPLOAD)
+
+  imageUrl          String      @unique
+  storagePath       String?
+
+  originalImageUrl  String?
+  sourcePageUrl     String?
+  sourceName        String?
+
+  creatorName       String?
+  licenseName       String?
+  licenseUrl        String?
+  attributionText   String?
+
+  altText           String?
+  rightsVerified    Boolean     @default(false)
+  verifiedAt        DateTime?
+
+  width             Int?
+  height            Int?
+  sizeBytes         Int?
+
+  article           Article?
+  // ربط الصور المشتقة بالصورة التي أُنشئت منها
+  originalAssetId   String?
+  originalAsset     MediaAsset?  @relation("MediaAssetDerivatives", fields: [originalAssetId], references: [id], onDelete: SetNull)
+  derivedAssets     MediaAsset[] @relation("MediaAssetDerivatives")
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([origin, createdAt])
+  @@index([rightsVerified])
+  @@index([originalAssetId])
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  articles  Article[]
+  createdAt DateTime  @default(now())
+}
+
+model LoginAttempt {
+  id              String   @id @default(cuid())
+  ipHash          String   @unique
+  failedCount     Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  blockedUntil    DateTime?
+  updatedAt       DateTime @updatedAt
+
+  @@index([blockedUntil])
+  @@index([updatedAt])
+
+}

@@ -1,0 +1,61 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+build/
+dist/
+.turbo/
+
+# Prisma generated client
+app/generated/prisma/
+
+# Local uploads and backups
+public/uploads/
+uploads/
+backups/
+*.dump
+
+# Vercel
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local development and diagnostic files
+.claude/
+check-db.*
+package.json.backup-*
+tsconfig.tsbuildinfo
+
+# Temporary backups and previous versions
+*.bak
+*.backup
+*.backup.*
+*.backup-*
+*.before-*
+*.before.*
+*-backup.*
+
+# Temporary database and diagnostic scripts
+scripts/backup-*.ts
+scripts/inspect-*.ts
+scripts/restore-*.ts
+scripts/test-*.ts
+scripts/verify-*.ts
+scripts/check-*.ts
+scripts/db-test.ts
+
+# Temporary seed tests
+prisma/seed/test-*.ts
+
+# Old Prisma schema candidate
+prisma/schema.candidate.prisma
+
+scripts/start-dev.ps1
