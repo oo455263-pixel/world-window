@@ -1,15 +1,28 @@
 
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { prisma } from "../prisma";
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const BLOCK_MS = 15 * 60 * 1000;
 
-export function getClientIp(_request: Request): string {
-  // Local development only.
-  // Trust proxy headers only after configuring a trusted reverse proxy.
-  return "127.0.0.1";
+export function getClientIp(request: Request): string {
+  // Vercel overwrites this header to prevent external IP spoofing.
+  const forwardedFor = request.headers.get("x-forwarded-for");
+
+  if (!forwardedFor) {
+    throw new Error("Client IP header is missing");
+  }
+
+  const ip = forwardedFor.trim();
+
+  // Vercel provides the client IP. Reject ambiguous or invalid values.
+  if (!ip || ip.includes(",") || isIP(ip) === 0) {
+    throw new Error("Client IP header is invalid");
+  }
+
+  return ip;
 }
 
 export function hashClientIp(ip: string): string {
