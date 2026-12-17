@@ -41,7 +41,7 @@ export async function checkLoginRateLimit(ipHash: string) {
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
+    await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(
         hashtextextended(${ipHash}, 0)
       )
@@ -96,7 +96,7 @@ export async function recordFailedLogin(ipHash: string) {
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
+    await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(
         hashtextextended(${ipHash}, 0)
       )
